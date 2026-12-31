@@ -6,11 +6,11 @@ it adopts a **relative dose-correction paradigm**: the clinically validated
 reference plan is used as a patient-specific prior, and the network predicts a
 non-negative voxel-wise correction that is applied to the reference dose:
 
-\[
+$$
 D_{\text{out}} = \operatorname{ReLU}(C)\odot D_{\text{ref}},
-\]
+$$
 
-where \(C\) is the raw network output and \(D_{\text{ref}}\) is the reference
+where $C$ is the raw network output and $D_{\text{ref}}$ is the reference
 dose. No patient-specific fine-tuning is performed at inference.
 
 ---
@@ -59,10 +59,10 @@ cross-attention fusion.
 
 - **Encoder channels** (`DIMS`): `[32, 64, 128, 256]` over four levels.
 - **Large-kernel decomposed convolution** (`DecomposedConv3D`) at encoder level
-  \(i\):
-  - a depthwise convolution with kernel \(2i+1\) (3, 5, 7, 9), followed by
-  - a \(3\times3\times3\) convolution with dilation \(i\);
-  - the two layers give a total receptive field of \(4i+1\) (5, 9, 13, 17) at
+  $i$:
+  - a depthwise convolution with kernel $2i+1$ (3, 5, 7, 9), followed by
+  - a $3\times3\times3$ convolution with dilation $i$;
+  - the two layers give a total receptive field of $4i+1$ (5, 9, 13, 17) at
     low cost.
 - **Efficient cross-attention (E-CA)** performs all expensive cross-modal work
   in a compact latent space, in four steps:
@@ -73,7 +73,7 @@ cross-attention fusion.
 - **Learnable latents:** 8 per modality (`NUM_LATENTS = 8`); internal token
   patch size `ECA_PATCH = 8`.
 - **Input patches:** cubic `PATCH_SIZE = 128`; drop-path rate 0.1.
-- **Attention scaling:** \(1/\sqrt{C}\), where \(C\) is the attention dimension.
+- **Attention scaling:** $1/\sqrt{C}$, where $C$ is the attention dimension.
 - **Total parameters:** **121.89 M**.
 
 ---
@@ -83,24 +83,24 @@ cross-attention fusion.
 The training objective combines an L1 dose term with the reference-anchored
 continuous ordinal triplet (RACOT) regularizer:
 
-\[
+$$
 L = L_1 + \lambda_{\text{RACOT}}\,L_{\text{RACOT}},
 \qquad \lambda_{\text{RACOT}} = 0.3,\ \alpha = 0.01.
-\]
+$$
 
 For each modality and encoder level, the ordinal hinge term is
 
-\[
+$$
 \operatorname{max}\!\left(0,\ \alpha-\operatorname{sign}(\Delta d_{\text{in}})
 \,\Delta d_{\text{feature}}\right),
-\]
+$$
 
 which is the implementation in `_ordering_term`
 (`F.relu(margin - torch.sign(delta_input) * delta_feature)`). The input-side
 ordering is the difference in cosine similarity to the reference between the
 two inputs, and the feature-side ordering is the analogous difference at each
 encoder level. When the input-side ordering vanishes
-(\(|\Delta d_{\text{in}}| < 10^{-6}\)), no ordering can be enforced and the
+($|\Delta d_{\text{in}}| < 10^{-6}$), no ordering can be enforced and the
 term returns zero. Cosine similarity is computed with an explicit
 `eps = 1e-8` to guard against division by zero.
 
@@ -111,8 +111,8 @@ term returns zero. Cosine similarity is computed with an explicit
 | Setting | Value |
 |---|---|
 | Optimizer | AdamW |
-| Learning rate | \(1\times10^{-4}\) |
-| Weight decay | \(1\times10^{-5}\) |
+| Learning rate | $1\times10^{-4}$ |
+| Weight decay | $1\times10^{-5}$ |
 | Batch size | 4 input samples (= 2 triplets) |
 | Gradient accumulation groups | 2 |
 | Max epochs | 200 |
