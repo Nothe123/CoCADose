@@ -1,10 +1,17 @@
-CoCADose — Contrastive Cross-Attention Dose Calculation Network
+# CoCADose — Contrastive Cross-Attention Dose Calculation Network
 
-CoCADose is a deep-learning dose engine for MR-guided real-time adaptive
-radiotherapy (MRgRTART). Instead of estimating an absolute dose from scratch,
-it adopts a relative dose-correction paradigm: the clinically validated
+CoCADose is a deep-learning dose engine for **MR-guided real-time adaptive
+radiotherapy (MRgRTART)**. Instead of estimating an absolute dose from scratch,
+it adopts a **relative dose-correction paradigm**: the clinically validated
 reference plan is used as a patient-specific prior, and the network predicts a
 non-negative voxel-wise correction that is applied to the reference dose:
+
+\[
+D_{\text{out}} = \operatorname{ReLU}(C)\odot D_{\text{ref}},
+\]
+
+where \(C\) is the raw network output and \(D_{\text{ref}}\) is the reference
+dose. No patient-specific fine-tuning is performed at inference.
 
 ---
 
@@ -29,7 +36,7 @@ scientific libraries (it does **not** depend on `timm`).
 
 ---
 
-2. End-to-end pipeline
+## 2. End-to-end pipeline
 
 1. **Rigid registration** — `RegistrationScript.py`
 2. **Electron-density generation** — `EDGenerationScript.py`
@@ -45,7 +52,7 @@ itself is not redistributed in this package.
 
 ---
 
-3. Model architecture
+## 3. Model architecture
 
 The network is a four-level dual-modality encoder–decoder with efficient
 cross-attention fusion.
@@ -71,13 +78,35 @@ cross-attention fusion.
 
 ---
 
-4. Loss function
+## 4. Loss function
 
 The training objective combines an L1 dose term with the reference-anchored
-continuous ordinal triplet (RACOT) regularizer.
+continuous ordinal triplet (RACOT) regularizer:
 
+\[
+L = L_1 + \lambda_{\text{RACOT}}\,L_{\text{RACOT}},
+\qquad \lambda_{\text{RACOT}} = 0.3,\ \alpha = 0.01.
+\]
 
-5. Training configuration
+For each modality and encoder level, the ordinal hinge term is
+
+\[
+\operatorname{max}\!\left(0,\ \alpha-\operatorname{sign}(\Delta d_{\text{in}})
+\,\Delta d_{\text{feature}}\right),
+\]
+
+which is the implementation in `_ordering_term`
+(`F.relu(margin - torch.sign(delta_input) * delta_feature)`). The input-side
+ordering is the difference in cosine similarity to the reference between the
+two inputs, and the feature-side ordering is the analogous difference at each
+encoder level. When the input-side ordering vanishes
+(\(|\Delta d_{\text{in}}| < 10^{-6}\)), no ordering can be enforced and the
+term returns zero. Cosine similarity is computed with an explicit
+`eps = 1e-8` to guard against division by zero.
+
+---
+
+## 5. Training configuration
 
 | Setting | Value |
 |---|---|
@@ -97,7 +126,7 @@ The augmentation uses a **cubic B-spline** free-form deformation
 
 ---
 
-6. Application / inference
+## 6. Application / inference
 
 Set `RUN_MODE = "apply"` to run a trained model. The checkpoint given by
 `APPLY_CHECKPOINT` (by default the best checkpoint from training) is loaded and
@@ -110,7 +139,7 @@ a `prediction_manifest.csv` summarizing the output statistics.
 
 ---
 
-7. Requirements
+## 7. Requirements
 
 - Python 3.10
 - PyTorch 2.5.1 (CUDA-enabled GPU; developed on an NVIDIA RTX 4090, 24 GB)
@@ -126,7 +155,7 @@ The development and testing operating system is Windows.
 
 ---
 
-8. Usage notes
+## 8. Usage notes
 
 - Before running any script, open its top **CONFIGURATION** block and set the
   input/output folders to match your local layout. The defaults use absolute
