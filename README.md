@@ -7,7 +7,7 @@ reference plan is used as a patient-specific prior, and the network predicts a
 non-negative voxel-wise correction that is applied to the reference dose:
 
 $$
-D_{\text{out}} = \operatorname{ReLU}(C)\odot D_{\text{ref}},
+D_{\text{out}} = \mathrm{ReLU}(C)\odot D_{\text{ref}},
 $$
 
 where $C$ is the raw network output and $D_{\text{ref}}$ is the reference
@@ -91,7 +91,7 @@ $$
 For each modality and encoder level, the ordinal hinge term is
 
 $$
-\operatorname{max}\!\left(0,\ \alpha-\operatorname{sign}(\Delta d_{\text{in}})
+\mathrm{max}\!\left(0,\ \alpha-\mathrm{sign}(\Delta d_{\text{in}})
 \,\Delta d_{\text{feature}}\right),
 $$
 
